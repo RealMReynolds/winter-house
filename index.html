@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Winter House</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Special+Elite&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Crimson Text', serif;
+            cursor: none;
+        }
+
+        #game {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Custom cursor - small flickering light */
+        #cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,240,200,0.8) 0%, rgba(255,200,100,0.3) 40%, transparent 70%);
+            transform: translate(-50%, -50%);
+            mix-blend-mode: screen;
+        }
+
+        /* The room layer */
+        #room {
+            position: absolute;
+            inset: 0;
+            background: #0a0908;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Flickering light effect */
+        .light-source {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255,240,200,0.15) 0%, rgba(255,200,100,0.05) 30%, transparent 60%);
+            pointer-events: none;
+            animation: flicker 0.1s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 0.8; }
+            10% { opacity: 0.6; }
+            20% { opacity: 0.9; }
+            30% { opacity: 0.4; }
+            40% { opacity: 0.85; }
+            50% { opacity: 0.5; }
+            60% { opacity: 0.75; }
+            70% { opacity: 0.3; }
+            80% { opacity: 0.9; }
+            90% { opacity: 0.55; }
+        }
+
+        /* The hanging bulb */
+        #bulb {
+            position: absolute;
+            top: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        #bulb-wire {
+            width: 2px;
+            height: 60px;
+            background: #333;
+            margin: 0 auto;
+            transform-origin: top center;
+            animation: sway 4s ease-in-out infinite;
+        }
+
+        #bulb-glass {
+            width: 24px;
+            height: 32px;
+            background: radial-gradient(ellipse at center, #fff8e0 0%, #ffd080 50%, #aa8040 100%);
+            border-radius: 50% 50% 45% 45%;
+            margin: 0 auto;
+            box-shadow:
+                0 0 20px rgba(255, 220, 150, 0.8),
+                0 0 40px rgba(255, 200, 100, 0.5),
+                0 0 80px rgba(255, 180, 80, 0.3);
+            animation: bulb-flicker 0.15s infinite;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg); }
+            25% { transform: rotate(2deg); }
+            50% { transform: rotate(-4deg); }
+            75% { transform: rotate(1deg); }
+        }
+
+        @keyframes bulb-flicker {
+            0%, 100% { opacity: 1; filter: brightness(1); }
+            15% { opacity: 0.7; filter: brightness(0.7); }
+            30% { opacity: 0.9; filter: brightness(0.95); }
+            45% { opacity: 0.5; filter: brightness(0.5); }
+            60% { opacity: 0.85; filter: brightness(0.9); }
+            75% { opacity: 0.4; filter: brightness(0.4); }
+            90% { opacity: 0.95; filter: brightness(1); }
+        }
+
+        /* Room elements */
+        .wall {
+            position: absolute;
+            background: #1a1815;
+        }
+
+        .wall-back {
+            top: 20%;
+            left: 15%;
+            right: 15%;
+            height: 50%;
+            background: linear-gradient(180deg, #1a1815 0%, #12100e 100%);
+            border: 2px solid #252220;
+        }
+
+        /* Cracks in the wall */
+        .crack {
+            position: absolute;
+            background: #0a0908;
+            transform-origin: top left;
+        }
+
+        /* Exposed lath */
+        .lath {
+            position: absolute;
+            width: 8px;
+            background: linear-gradient(90deg, #3a3530 0%, #4a4540 50%, #3a3530 100%);
+            border-radius: 2px;
+        }
+
+        /* Floor with holes */
+        .floor {
+            position: absolute;
+            bottom: 10%;
+            left: 10%;
+            right: 10%;
+            height: 25%;
+            background: linear-gradient(180deg, #2a2520 0%, #1a1510 100%);
+            border-top: 3px solid #3a3530;
+        }
+
+        .floor-hole {
+            position: absolute;
+            background: #050505;
+            border: 2px solid #1a1510;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        /* The glimpse of her through the floor */
+        #her-glimpse {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.1s;
+            pointer-events: none;
+        }
+
+        #her-glimpse .face {
+            width: 30px;
+            height: 40px;
+            background: radial-gradient(ellipse at center, #d4c4b0 0%, #a08070 100%);
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+        }
+
+        #her-glimpse .eyes {
+            position: absolute;
+            top: 35%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #her-glimpse .eye {
+            width: 5px;
+            height: 5px;
+            background: #2a2520;
+            border-radius: 50%;
+        }
+
+        /* Window with shredded plastic */
+        .window {
+            position: absolute;
+            background: #050508;
+            border: 4px solid #2a2520;
+        }
+
+        .window-plastic {
+            position: absolute;
+            background: rgba(200, 200, 200, 0.1);
+            animation: plastic-flutter 0.5s ease-in-out infinite;
+        }
+
+        @keyframes plastic-flutter {
+            0%, 100% { transform: skewX(0deg) translateX(0); }
+            25% { transform: skewX(5deg) translateX(2px); }
+            50% { transform: skewX(-3deg) translateX(-1px); }
+            75% { transform: skewX(4deg) translateX(1px); }
+        }
+
+        /* Yellow shadow marks on walls */
+        .furniture-shadow {
+            position: absolute;
+            background: rgba(180, 160, 100, 0.08);
+            border: 1px solid rgba(180, 160, 100, 0.05);
+        }
+
+        /* Creatures in the darkness */
+        .creature-eyes {
+            position: absolute;
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 2s;
+        }
+
+        .creature-eye {
+            width: 6px;
+            height: 6px;
+            background: radial-gradient(circle, #ff3030 0%, #aa0000 70%, transparent 100%);
+            border-radius: 50%;
+            animation: creature-blink 4s infinite;
+        }
+
+        @keyframes creature-blink {
+            0%, 90%, 100% { opacity: 1; }
+            92%, 98% { opacity: 0; }
+        }
+
+        /* Text overlay */
+        #text-overlay {
+            position: fixed;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 600px;
+            text-align: center;
+            color: rgba(255, 250, 240, 0.9);
+            font-size: 1.4em;
+            line-height: 1.8;
+            font-style: italic;
+            text-shadow: 0 0 20px rgba(0,0,0,0.8);
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #text-overlay.visible {
+            opacity: 1;
+        }
+
+        /* Thought text - his internal voice */
+        #thought {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 250, 240, 0.7);
+            font-family: 'Special Elite', monospace;
+            font-size: 1.1em;
+            letter-spacing: 0.1em;
+            text-shadow: 0 0 10px rgba(0,0,0,0.9);
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #thought.visible {
+            opacity: 1;
+        }
+
+        /* Interaction points */
+        .interact {
+            position: absolute;
+            cursor: pointer;
+            z-index: 50;
+        }
+
+        .interact:hover {
+            filter: brightness(1.2);
+        }
+
+        /* Vignette */
+        #vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.7) 100%);
+            pointer-events: none;
+            z-index: 90;
+        }
+
+        /* Wind sound visualization - subtle grain */
+        #grain {
+            position: fixed;
+            inset: 0;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 80;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
+            animation: grain-shift 0.5s steps(10) infinite;
+        }
+
+        @keyframes grain-shift {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-1%, -1%); }
+            20% { transform: translate(1%, 1%); }
+            30% { transform: translate(-1%, 1%); }
+            40% { transform: translate(1%, -1%); }
+            50% { transform: translate(-0.5%, 0.5%); }
+            60% { transform: translate(0.5%, -0.5%); }
+            70% { transform: translate(-0.5%, -0.5%); }
+            80% { transform: translate(0.5%, 0.5%); }
+            90% { transform: translate(0%, -1%); }
+        }
+
+        /* Title card */
+        #title-card {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            transition: opacity 2s;
+        }
+
+        #title-card h1 {
+            font-family: 'Crimson Text', serif;
+            font-size: 3em;
+            font-weight: 400;
+            color: #d0c8c0;
+            letter-spacing: 0.3em;
+            margin-bottom: 0.5em;
+        }
+
+        #title-card h2 {
+            font-family: 'Crimson Text', serif;
+            font-size: 1.2em;
+            font-weight: 400;
+            font-style: italic;
+            color: #808080;
+            letter-spacing: 0.2em;
+        }
+
+        #title-card .start-prompt {
+            position: absolute;
+            bottom: 20%;
+            font-size: 0.9em;
+            color: #505050;
+            letter-spacing: 0.15em;
+            animation: pulse-subtle 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        #title-card.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Scene transition */
+        #transition {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 150;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.5s;
+        }
+
+        #transition.active {
+            opacity: 1;
+        }
+
+        /* Audio toggle */
+        #audio-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: transparent;
+            border: 1px solid #333;
+            color: #555;
+            padding: 8px 12px;
+            font-family: 'Crimson Text', serif;
+            font-size: 0.9em;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s;
+        }
+
+        #audio-toggle:hover {
+            border-color: #666;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <!-- Title Card -->
+    <div id="title-card">
+        <h1>WINTER HOUSE</h1>
+        <h2>— a memory —</h2>
+        <div class="start-prompt">click anywhere to begin</div>
+    </div>
+
+    <!-- Scene Transition -->
+    <div id="transition"></div>
+
+    <!-- Custom Cursor -->
+    <div id="cursor"></div>
+
+    <!-- Main Game -->
+    <div id="game">
+        <div id="room">
+            <!-- The flickering light source glow -->
+            <div class="light-source"></div>
+
+            <!-- The hanging bulb -->
+            <div id="bulb">
+                <div id="bulb-wire"></div>
+                <div id="bulb-glass"></div>
+            </div>
+
+            <!-- Back wall -->
+            <div class="wall wall-back">
+                <!-- Cracks -->
+                <div class="crack" style="top: 20%; left: 30%; width: 2px; height: 80px; transform: rotate(15deg);"></div>
+                <div class="crack" style="top: 25%; left: 31%; width: 2px; height: 40px; transform: rotate(-30deg);"></div>
+                <div class="crack" style="top: 60%; right: 25%; width: 2px; height: 60px; transform: rotate(-10deg);"></div>
+
+                <!-- Exposed lath -->
+                <div class="lath" style="top: 10%; right: 20%; height: 100px;"></div>
+                <div class="lath" style="top: 10%; right: 22%; height: 80px;"></div>
+                <div class="lath" style="top: 10%; right: 24%; height: 110px;"></div>
+
+                <!-- Yellow furniture shadows -->
+                <div class="furniture-shadow" style="bottom: 0; left: 10%; width: 120px; height: 80px;"></div>
+                <div class="furniture-shadow" style="bottom: 0; right: 15%; width: 80px; height: 100px;"></div>
+
+                <!-- Creature eyes in the lath -->
+                <div class="creature-eyes" id="creature1" style="top: 50%; right: 21%;">
+                    <div class="creature-eye"></div>
+                    <div class="creature-eye"></div>
+                </div>
+                <div class="creature-eyes" id="creature2" style="top: 70%; left: 25%;">
+                    <div class="creature-eye"></div>
+                    <div class="creature-eye"></div>
+                </div>
+            </div>
+
+            <!-- Windows -->
+            <div class="window interact" id="window-left" style="top: 25%; left: 18%; width: 80px; height: 120px;" data-text="The long broken windows proved a pitiful defense to the funereal night and what came with it.">
+                <div class="window-plastic" style="top: 10%; left: 5%; width: 30px; height: 60px;"></div>
+                <div class="window-plastic" style="top: 40%; right: 10%; width: 25px; height: 50px; animation-delay: 0.2s;"></div>
+            </div>
+
+            <div class="window interact" id="window-right" style="top: 25%; right: 18%; width: 80px; height: 120px;" data-text="Zinc-plated staples maroon shredded plastic to the frames of the glassless apertures.">
+                <div class="window-plastic" style="top: 20%; left: 10%; width: 35px; height: 55px; animation-delay: 0.1s;"></div>
+                <div class="window-plastic" style="bottom: 15%; right: 5%; width: 28px; height: 45px; animation-delay: 0.3s;"></div>
+            </div>
+
+            <!-- Floor with holes -->
+            <div class="floor">
+                <!-- Main hole - where you see her -->
+                <div class="floor-hole interact" id="main-hole" style="top: 30%; left: 40%; width: 100px; height: 60px;" data-text="Looking down he can see the level below.">
+                    <div id="her-glimpse">
+                        <div class="face">
+                            <div class="eyes">
+                                <div class="eye"></div>
+                                <div class="eye"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Other holes -->
+                <div class="floor-hole" style="top: 50%; left: 15%; width: 40px; height: 25px;"></div>
+                <div class="floor-hole" style="top: 20%; right: 20%; width: 50px; height: 30px;"></div>
+            </div>
+
+            <!-- Exit door frame (to stairs) -->
+            <div class="interact" id="door-frame" style="position: absolute; bottom: 35%; right: 12%; width: 60px; height: 100px; background: #050505; border: 3px solid #2a2520; border-bottom: none;" data-text="The doorless frame leads to the staircase. Photos line the walls."></div>
+        </div>
+    </div>
+
+    <!-- Vignette -->
+    <div id="vignette"></div>
+
+    <!-- Film grain -->
+    <div id="grain"></div>
+
+    <!-- Text overlay -->
+    <div id="text-overlay"></div>
+
+    <!-- Thought text -->
+    <div id="thought"></div>
+
+    <!-- Audio toggle -->
+    <button id="audio-toggle">♪ sound</button>
+
+    <script>
+// =============================================================================
+// WINTER HOUSE - Scene 1: The Room
+// =============================================================================
+
+const game = {
+    started: false,
+    audioEnabled: false,
+    audioContext: null,
+    currentText: null,
+    textTimeout: null,
+    thoughtTimeout: null,
+    herVisible: false,
+    creaturesRevealed: false,
+    lightIntensity: 1,
+    awareness: 0 // Increases as you explore
+};
+
+// -----------------------------------------------------------------------------
+// CURSOR
+// -----------------------------------------------------------------------------
+const cursor = document.getElementById('cursor');
+
+document.addEventListener('mousemove', (e) => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+});
+
+// -----------------------------------------------------------------------------
+// AUDIO SYSTEM
+// -----------------------------------------------------------------------------
+function initAudio() {
+    if (game.audioContext) return;
+    game.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playWindAmbience() {
+    if (!game.audioEnabled || !game.audioContext) return;
+
+    // Create wind-like noise
+    const bufferSize = 2 * game.audioContext.sampleRate;
+    const noiseBuffer = game.audioContext.createBuffer(1, bufferSize, game.audioContext.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+    }
+
+    const whiteNoise = game.audioContext.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    // Filter to make it more wind-like
+    const filter = game.audioContext.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 400;
+
+    const gain = game.audioContext.createGain();
+    gain.gain.value = 0.08;
+
+    whiteNoise.connect(filter);
+    filter.connect(gain);
+    gain.connect(game.audioContext.destination);
+    whiteNoise.start();
+
+    // Modulate for gusts
+    setInterval(() => {
+        const gustIntensity = 0.05 + Math.random() * 0.08;
+        gain.gain.linearRampToValueAtTime(gustIntensity, game.audioContext.currentTime + 0.5);
+    }, 2000 + Math.random() * 3000);
+}
+
+function playFlickerSound() {
+    if (!game.audioEnabled || !game.audioContext) return;
+
+    const osc = game.audioContext.createOscillator();
+    const gain = game.audioContext.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.value = 60; // Electrical hum
+    gain.gain.value = 0.02;
+
+    osc.connect(gain);
+    gain.connect(game.audioContext.destination);
+
+    osc.start();
+
+    // Flicker the hum
+    setInterval(() => {
+        gain.gain.value = Math.random() < 0.3 ? 0.01 : 0.02 + Math.random() * 0.01;
+    }, 100);
+}
+
+document.getElementById('audio-toggle').addEventListener('click', () => {
+    initAudio();
+    game.audioEnabled = !game.audioEnabled;
+    document.getElementById('audio-toggle').textContent = game.audioEnabled ? '♪ sound on' : '♪ sound off';
+
+    if (game.audioEnabled && game.started) {
+        playWindAmbience();
+        playFlickerSound();
+    }
+});
+
+// -----------------------------------------------------------------------------
+// TEXT SYSTEM
+// -----------------------------------------------------------------------------
+function showText(text, duration = 4000) {
+    const overlay = document.getElementById('text-overlay');
+
+    if (game.textTimeout) {
+        clearTimeout(game.textTimeout);
+    }
+
+    overlay.textContent = text;
+    overlay.classList.add('visible');
+
+    game.textTimeout = setTimeout(() => {
+        overlay.classList.remove('visible');
+    }, duration);
+}
+
+function showThought(text, duration = 3000) {
+    const thought = document.getElementById('thought');
+
+    if (game.thoughtTimeout) {
+        clearTimeout(game.thoughtTimeout);
+    }
+
+    thought.textContent = `"${text}"`;
+    thought.classList.add('visible');
+
+    game.thoughtTimeout = setTimeout(() => {
+        thought.classList.remove('visible');
+    }, duration);
+}
+
+// -----------------------------------------------------------------------------
+// INTERACTIONS
+// -----------------------------------------------------------------------------
+function setupInteractions() {
+    // Interactive elements
+    document.querySelectorAll('.interact').forEach(el => {
+        el.addEventListener('click', () => {
+            const text = el.dataset.text;
+            if (text) {
+                showText(text);
+                game.awareness++;
+                checkAwareness();
+            }
+        });
+
+        el.addEventListener('mouseenter', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            cursor.style.background = 'radial-gradient(circle, rgba(255,240,200,1) 0%, rgba(255,200,100,0.5) 40%, transparent 70%)';
+        });
+
+        el.addEventListener('mouseleave', () => {
+            cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+            cursor.style.background = 'radial-gradient(circle, rgba(255,240,200,0.8) 0%, rgba(255,200,100,0.3) 40%, transparent 70%)';
+        });
+    });
+
+    // The main hole - seeing her
+    const mainHole = document.getElementById('main-hole');
+    mainHole.addEventListener('mouseenter', () => {
+        if (!game.herVisible && game.awareness >= 2) {
+            showHerGlimpse();
+        }
+    });
+
+    // Door frame - exit to stairs
+    const doorFrame = document.getElementById('door-frame');
+    doorFrame.addEventListener('click', () => {
+        if (game.awareness >= 3) {
+            showThought("The stairs. The photos.");
+            setTimeout(() => {
+                transitionToStairs();
+            }, 2000);
+        } else {
+            showThought("Not yet.");
+        }
+    });
+}
+
+function showHerGlimpse() {
+    game.herVisible = true;
+    const glimpse = document.getElementById('her-glimpse');
+    const bulb = document.getElementById('bulb-glass');
+
+    // Light holds for a moment
+    bulb.style.animation = 'none';
+    bulb.style.opacity = '1';
+
+    glimpse.style.opacity = '1';
+    showText("For a moment the flickering light holds and a young woman peers up from the gloom.");
+
+    // Panic
+    setTimeout(() => {
+        showThought("Panic.");
+    }, 1500);
+
+    // Light flickers off
+    setTimeout(() => {
+        bulb.style.opacity = '0';
+    }, 2000);
+
+    // Light back on, she's gone
+    setTimeout(() => {
+        bulb.style.opacity = '1';
+        bulb.style.animation = 'bulb-flicker 0.15s infinite';
+        glimpse.style.opacity = '0';
+        showText("The light flickers off, now back on. She is gone.");
+        game.awareness++;
+    }, 2500);
+}
+
+function checkAwareness() {
+    // Reveal creatures after some exploration
+    if (game.awareness >= 2 && !game.creaturesRevealed) {
+        game.creaturesRevealed = true;
+        document.getElementById('creature1').style.opacity = '1';
+        setTimeout(() => {
+            document.getElementById('creature2').style.opacity = '1';
+        }, 1000);
+        showText("Curious red-eyed creatures peer out from within as they climb the lath like ladders.");
+    }
+
+    // After enough awareness, show the first thought
+    if (game.awareness === 1) {
+        setTimeout(() => {
+            showThought("Here again.");
+        }, 2000);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// SCENE TRANSITIONS
+// -----------------------------------------------------------------------------
+function transitionToStairs() {
+    const transition = document.getElementById('transition');
+    transition.classList.add('active');
+
+    setTimeout(() => {
+        // Would load next scene here
+        showText("[ Scene 2: The Stairs - Coming Soon ]");
+        setTimeout(() => {
+            transition.classList.remove('active');
+        }, 1500);
+    }, 1500);
+}
+
+// -----------------------------------------------------------------------------
+// TITLE CARD
+// -----------------------------------------------------------------------------
+document.getElementById('title-card').addEventListener('click', () => {
+    if (game.started) return;
+    game.started = true;
+
+    const titleCard = document.getElementById('title-card');
+    titleCard.classList.add('hidden');
+
+    if (game.audioEnabled) {
+        initAudio();
+        playWindAmbience();
+        playFlickerSound();
+    }
+
+    // Initial text
+    setTimeout(() => {
+        showText("A light burns harsh fluorescent in an empty room.", 5000);
+    }, 2000);
+
+    setTimeout(() => {
+        showText("Suspended on wire's edge the bulb flickers without form or pattern. Frigid and scatterlit.", 6000);
+    }, 8000);
+
+    // Enable interactions after intro
+    setTimeout(() => {
+        setupInteractions();
+    }, 15000);
+});
+
+// -----------------------------------------------------------------------------
+// LIGHT FLICKER SYNC
+// -----------------------------------------------------------------------------
+function syncFlicker() {
+    // Random intensity changes
+    const intensity = 0.3 + Math.random() * 0.7;
+    game.lightIntensity = intensity;
+
+    document.querySelector('.light-source').style.opacity = intensity;
+
+    // Schedule next flicker
+    setTimeout(syncFlicker, 50 + Math.random() * 150);
+}
+
+syncFlicker();
+
+// -----------------------------------------------------------------------------
+// KEYBOARD
+// -----------------------------------------------------------------------------
+document.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+        // Could pause/menu here
+    }
+});
+
+console.log('%c WINTER HOUSE ', 'background: #1a1815; color: #d0c8c0; font-weight: bold; padding: 8px 16px; font-family: serif;');
+console.log('A memory.');
+    </script>
+</body>
+</html>
